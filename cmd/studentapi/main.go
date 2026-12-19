@@ -16,51 +16,46 @@ import (
 )
 
 func main() {
-	// Load configuration
+	// load config
 	cfg := config.MustLoad()
+	// database setup
 
-	// Database setup
-	db, err := sqlite.New(cfg)
+	storage, err := sqlite.New(cfg)
 	if err != nil {
-		log.Fatal("failed to initialize storage: ", err)
+		log.Fatal(err)
 	}
-	defer db.Db.Close()
 
-	slog.Info("storage initialized",
-		slog.String("env", cfg.Env),
-		slog.String("version", "1.0.0"),
-	)
+	slog.Info("storage initialized", slog.String("env", cfg.Env), slog.String("version", "1.0.0"))
 
-	// Setup router
+	// setup router
 	router := http.NewServeMux()
-	router.HandleFunc("POST /api/students", student.New(db))
 
-	// Setup server
+	router.HandleFunc("POST /api/students", student.New(storage))
+	router.HandleFunc("GET /api/students/{id}", student.GetById(storage))
+	router.HandleFunc("GET /api/students", student.GetList(storage))
+	// setup server
+
 	server := http.Server{
-		Addr:    cfg.HTTPServer.Addr,
+		Addr:    cfg.Addr,
 		Handler: router,
 	}
 
-	// Listen for shutdown signals
+	slog.Info("server started", slog.String("address", cfg.Addr))
+
 	done := make(chan os.Signal, 1)
-	signal.Notify(done, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(done)
 
-	// Start server
+	signal.Notify(done, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
+
 	go func() {
-		slog.Info("server started", slog.String("address", server.Addr))
-
 		err := server.ListenAndServe()
-		if err != nil && err != http.ErrServerClosed {
-			slog.Error("server failed", slog.String("error", err.Error()))
-			os.Exit(1)
+		if err != nil {
+			log.Fatal("failed to start server")
 		}
 	}()
 
-	// Wait for shutdown signal
 	<-done
 
-	slog.Info("shutting down server")
+	slog.Info("shutting down the server")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -70,4 +65,5 @@ func main() {
 	}
 
 	slog.Info("server shutdown successfully")
+
 }

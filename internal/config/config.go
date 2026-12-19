@@ -15,8 +15,8 @@ type HTTPServer struct {
 // env-default:"production"
 
 type Config struct {
-	Env         string `yaml:"env" env:"ENV" env-requiired:"true"`
-	StoragePath string `yaml:"storage_path" env-requiired:"true"`
+	Env         string `yaml:"env" env:"ENV" env-required:"true"`
+	StoragePath string `yaml:"storage_path" env-required:"true"`
 	HTTPServer  `yaml:"http_server"`
 }
 
@@ -32,7 +32,7 @@ func MustLoad() *Config {
 		configPath = *flags
 
 		if configPath == "" {
-			log.Fatal("config path is not set")
+			log.Fatal("Config path is not set")
 		}
 	}
 
@@ -44,7 +44,8 @@ func MustLoad() *Config {
 
 	err := cleanenv.ReadConfig(configPath, &cfg)
 	if err != nil {
-		log.Fatalf("can not read config file:%s", err.Error())
+		log.Fatalf("can not read config file: %s", err.Error())
 	}
+
 	return &cfg
 }
