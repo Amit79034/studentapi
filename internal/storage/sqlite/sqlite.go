@@ -107,3 +107,39 @@ func (s *Sqlite) GetStudents() ([]types.Student, error) {
 
 	return students, nil
 }
+func (s *Sqlite) UpdateStudent(id int64, name string, email string, age int) (int64, error) {
+
+	result, err := s.Db.Exec(
+		"UPDATE students SET name = ?, email = ?, age = ? WHERE id = ?",
+		name, email, age, id,
+	)
+
+	if err != nil {
+		return 0, err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+
+	return rowsAffected, nil
+}
+func (s *Sqlite) DeleteStudent(id int64) (int64, error) {
+
+	result, err := s.Db.Exec(
+		"DELETE FROM students WHERE id = ?",
+		id,
+	)
+
+	if err != nil {
+		return 0, err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+
+	return rowsAffected, nil
+}
